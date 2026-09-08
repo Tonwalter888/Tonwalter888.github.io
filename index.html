@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="h-full bg-slate-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMART LIBRARY - แอปห้องสมุดอัจฉริยะ</title>
+    <title>SMART LIBRARY - ระบบห้องสมุดอัจฉริยะ</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Vue 3 CDN -->
@@ -21,15 +21,25 @@
                 extend: {
                     fontFamily: {
                         sans: ['Prompt', 'Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
                     }
                 }
             }
         }
     </script>
     <style>
+        /* Custom Styles & Scrollbars */
         body {
             font-family: 'Prompt', 'Kanit', sans-serif;
-            background-color: #f1f5f9;
         }
         .hide-scrollbar::-webkit-scrollbar {
             display: none;
@@ -47,495 +57,1019 @@
         .scanner-line {
             animation: scan 2s infinite linear;
         }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+        }
     </style>
 </head>
-<body class="text-slate-800 antialiased selection:bg-slate-800 selection:text-white min-h-screen flex items-center justify-center p-0 sm:p-4">
+<body class="h-full text-slate-800 antialiased selection:bg-slate-800 selection:text-white">
 
-    <div id="app" class="w-full max-w-[410px] h-screen sm:h-[820px] bg-slate-50 sm:rounded-[40px] sm:border-[8px] sm:border-slate-800 shadow-2xl relative overflow-hidden flex flex-col">
+    <div id="app" class="min-h-screen flex flex-col bg-slate-100">
 
-        <!-- Mobile Header Bar -->
-        <div class="bg-white px-5 pt-3 pb-2 flex justify-between items-center text-xs font-semibold text-slate-800 select-none border-b border-slate-100 shrink-0">
-            <span>{{ currentTime }}</span>
-            <div class="w-18 h-3.5 bg-slate-900 rounded-full mx-auto -mt-1 hidden sm:block"></div>
-            <div class="flex items-center gap-1.5 text-slate-700">
-                <i class="fa-solid fa-signal text-[10px]"></i>
-                <i class="fa-solid fa-wifi text-[10px]"></i>
-                <i class="fa-solid fa-battery-full text-xs"></i>
-            </div>
-        </div>
-
-        <!-- Dynamic Header Screen Title -->
-        <div class="bg-white px-4 py-3 border-b border-slate-100 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2">
-                <button v-if="currentSubPage !== 'main'" @click="currentSubPage = 'main'" class="p-1.5 text-slate-600 hover:bg-slate-100 rounded-full transition">
-                    <i class="fa-solid fa-chevron-left text-base"></i>
-                </button>
-                <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
-                    <i v-if="activeTab === 'home'" class="fa-solid fa-book-open-reader text-slate-800"></i>
-                    <i v-if="activeTab === 'search'" class="fa-solid fa-magnifying-glass text-slate-800"></i>
-                    <i v-if="activeTab === 'mybooks'" class="fa-solid fa-book text-slate-800"></i>
-                    <i v-if="activeTab === 'notifications'" class="fa-solid fa-bell text-slate-800"></i>
-                    <i v-if="activeTab === 'return'" class="fa-solid fa-qrcode text-slate-800"></i>
-                    {{ getTabTitle() }}
-                </h2>
-            </div>
-
-            <div class="flex items-center gap-1">
-                <!-- Notification Bell Icon -->
-                <button @click="activeTab = 'notifications'; currentSubPage = 'main'" class="relative p-2 text-slate-600 hover:bg-slate-100 rounded-full transition">
-                    <i class="fa-regular fa-bell text-lg"></i>
-                    <span v-if="unreadNotificationsCount > 0" class="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white"></span>
-                </button>
-            </div>
-        </div>
-
-        <!-- MAIN CONTENT AREA -->
-        <div class="flex-1 overflow-y-auto p-4 hide-scrollbar">
-
-            <!-- 1. HOME SCREEN -->
-            <div v-if="activeTab === 'home' && currentSubPage === 'main'" class="space-y-4">
-                <!-- User Greeting -->
-                <div class="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 bg-slate-800 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-sm">
-                            <i class="fa-solid fa-user"></i>
+        <!-- TOP NAVIGATION HEADER -->
+        <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                
+                <!-- Logo & Brand Title -->
+                <div class="flex items-center gap-3">
+                    <button @click="isMobileMenuOpen = !isMobileMenuOpen" class="md:hidden p-2 text-slate-300 hover:text-white focus:outline-none">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <div @click="activeTab = 'home'; currentSubPage = 'main'" class="flex items-center gap-2.5 cursor-pointer">
+                        <div class="w-10 h-10 bg-emerald-500 text-slate-950 rounded-xl flex items-center justify-center font-bold text-xl shadow-lg">
+                            <i class="fa-solid fa-book-bookmark"></i>
                         </div>
                         <div>
-                            <p class="text-[11px] text-slate-400">สวัสดี,</p>
-                            <h3 class="font-bold text-slate-800 text-sm leading-tight">น้องสบาย</h3>
-                            <p class="text-[10px] text-emerald-600 font-medium">สมาชิกห้องสมุดดิจิทัล</p>
+                            <span class="font-black text-lg tracking-wide block leading-none">SMART<span class="text-emerald-400">LIB</span></span>
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">ห้องสมุดดิจิทัลอัจฉริยะ</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Quick Search Input -->
-                <div class="relative cursor-pointer" @click="activeTab = 'search'">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                    <input type="text" readonly placeholder="ค้นหาหนังสือ ผู้แต่ง หรือหมวดหมู่" 
-                           class="w-full bg-white hover:bg-slate-50 transition pl-10 pr-4 py-2.5 rounded-xl text-xs border border-slate-200 cursor-pointer shadow-sm">
-                </div>
-
-                <!-- Usage Summary Status -->
-                <div>
-                    <h4 class="font-bold text-slate-800 text-xs mb-2">สรุปสถานะการใช้งาน</h4>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div @click="activeTab = 'mybooks'; myBooksTab = 'borrowed'" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-slate-400 transition">
-                            <p class="text-[11px] text-slate-500 mb-1">กำลังยืม</p>
-                            <div class="flex items-baseline justify-between">
-                                <span class="text-xl font-bold text-slate-900">{{ borrowedBooks.length }}</span>
-                                <span class="text-[11px] text-slate-400">เล่ม <i class="fa-solid fa-chevron-right text-[9px] ml-0.5"></i></span>
-                            </div>
-                        </div>
-                        <div @click="activeTab = 'mybooks'; myBooksTab = 'reserved'" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-slate-400 transition">
-                            <p class="text-[11px] text-slate-500 mb-1">รอรับ / จอง</p>
-                            <div class="flex items-baseline justify-between">
-                                <span class="text-xl font-bold text-slate-900">{{ reservedBooks.length }}</span>
-                                <span class="text-[11px] text-slate-400">เล่ม <i class="fa-solid fa-chevron-right text-[9px] ml-0.5"></i></span>
-                            </div>
-                        </div>
+                <!-- Global Quick Search Bar (Desktop) -->
+                <div class="hidden md:flex flex-1 max-w-md mx-8">
+                    <div class="relative w-full">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-sm"></i>
+                        <input v-model="searchQuery" 
+                               @focus="activeTab = 'search'"
+                               type="text" 
+                               placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง เลข ISBN หรือหมวดหมู่..." 
+                               class="w-full bg-slate-800/90 text-white text-xs pl-10 pr-4 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition placeholder-slate-400">
                     </div>
                 </div>
 
-                <!-- Due Soon Warning -->
-                <div v-if="dueSoonBook" class="bg-rose-50 border border-rose-200 p-3 rounded-xl flex items-start gap-3">
-                    <div class="w-7 h-7 rounded-full bg-rose-100 flex items-center justify-center text-rose-500 shrink-0 mt-0.5">
-                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between mb-0.5">
-                            <h5 class="font-bold text-xs text-rose-900">ใกล้ถึงกำหนดคืน</h5>
-                            <button @click="openBookDetail(dueSoonBook)" class="text-[10px] text-slate-600 hover:text-slate-900 underline font-medium">ดูรายละเอียด</button>
+                <!-- User Controls & Mode Switcher -->
+                <div class="flex items-center gap-3">
+                    
+                    <!-- Notification Bell Button -->
+                    <button @click="activeTab = 'notifications'; currentSubPage = 'main'" class="relative p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition">
+                        <i class="fa-regular fa-bell text-lg"></i>
+                        <span v-if="unreadNotificationsCount > 0" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-slate-900 animate-pulse"></span>
+                    </button>
+
+                    <!-- Digital Library Card Quick Access Button -->
+                    <button @click="showMemberCardModal = true" class="hidden sm:flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl border border-slate-700 transition text-xs">
+                        <i class="fa-solid fa-id-card text-emerald-400"></i>
+                        <span>บัตรสมาชิก</span>
+                    </button>
+
+                    <!-- Role Access Toggle Button (User vs Librarian) -->
+                    <button v-if="currentSubPage !== 'admin'" @click="openPinModal" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3.5 py-1.5 rounded-xl transition text-xs shadow-md">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span class="hidden sm:inline">บรรณารักษ์</span>
+                    </button>
+                    <button v-else @click="currentSubPage = 'main'; activeTab = 'home'" class="flex items-center gap-1.5 bg-rose-500 hover:bg-rose-400 text-white font-bold px-3.5 py-1.5 rounded-xl transition text-xs shadow-md">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>ออกหน้าแอดมิน</span>
+                    </button>
+
+                    <!-- User Profile Avatar -->
+                    <div class="flex items-center gap-2 pl-2 border-l border-slate-800">
+                        <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 flex items-center justify-center font-bold text-xs">
+                            <i class="fa-solid fa-user"></i>
                         </div>
-                        <p class="text-xs font-semibold text-slate-800 truncate">{{ dueSoonBook.title }}</p>
-                        <p class="text-[10px] text-slate-500">กำหนดคืน {{ dueSoonBook.dueDate }}</p>
                     </div>
+
                 </div>
 
-                <!-- Recommended Books -->
-                <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <h4 class="font-bold text-slate-800 text-xs">หนังสือแนะนำ</h4>
-                        <button @click="activeTab = 'search'" class="text-[11px] text-slate-500 hover:text-slate-800 flex items-center gap-1">
-                            ดูทั้งหมด <i class="fa-solid fa-chevron-right text-[9px]"></i>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-7xl w-full mx-auto flex overflow-hidden">
+
+            <!-- SIDEBAR NAVIGATION (Desktop) -->
+            <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 p-4 shrink-0 justify-between">
+                <div class="space-y-6">
+                    
+                    <!-- User Mini Profile Widget -->
+                    <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-bold text-xs text-slate-900 truncate">น้องสบาย เรียนดี</h4>
+                            <p class="text-[11px] text-slate-500 font-mono">STD-6601</p>
+                            <span class="inline-block px-1.5 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-semibold rounded mt-0.5">สมาชิกทั่วไป</span>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Links -->
+                    <nav class="space-y-1">
+                        <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">เมนูหลัก</p>
+                        
+                        <button @click="activeTab = 'home'; currentSubPage = 'main'" 
+                                :class="activeTab === 'home' && currentSubPage === 'main' ? 'bg-slate-900 text-white font-medium shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition">
+                            <i class="fa-solid fa-house text-sm w-5 text-center"></i>
+                            <span>หน้าหลัก Dashboard</span>
                         </button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div v-for="book in recommendedBooks" :key="book.id" @click="openBookDetail(book)" class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-slate-400 transition flex flex-col">
-                            <div class="aspect-[3/4] bg-slate-100 rounded-lg mb-2 overflow-hidden relative">
-                                <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
-                                <span :class="getStatusBadgeClass(book.status)" class="absolute top-1 right-1 text-[9px] px-1.5 py-0.5 rounded font-medium shadow-sm">
-                                    {{ book.status }}
-                                </span>
+
+                        <button @click="activeTab = 'search'; currentSubPage = 'main'" 
+                                :class="activeTab === 'search' && currentSubPage === 'main' ? 'bg-slate-900 text-white font-medium shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition">
+                            <i class="fa-solid fa-book-open text-sm w-5 text-center"></i>
+                            <span>คลังหนังสือ Search</span>
+                        </button>
+
+                        <button @click="activeTab = 'mybooks'; currentSubPage = 'main'" 
+                                :class="activeTab === 'mybooks' && currentSubPage === 'main' ? 'bg-slate-900 text-white font-medium shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition justify-between">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-bookmark text-sm w-5 text-center"></i>
+                                <span>หนังสือของฉัน My Books</span>
                             </div>
-                            <h5 class="font-bold text-xs text-slate-800 truncate">{{ book.title }}</h5>
-                            <p class="text-[10px] text-slate-400 truncate mb-1">{{ book.author }}</p>
-                            <p class="text-[9px] text-slate-500 bg-slate-100 rounded px-1.5 py-0.5 w-fit mt-auto">{{ book.category }}</p>
+                            <span v-if="borrowedBooks.length > 0" class="px-2 py-0.5 bg-emerald-500 text-slate-950 text-[10px] font-bold rounded-full">
+                                {{ borrowedBooks.length }}
+                            </span>
+                        </button>
+
+                        <button @click="activeTab = 'return'; currentSubPage = 'main'" 
+                                :class="activeTab === 'return' && currentSubPage === 'main' ? 'bg-slate-900 text-white font-medium shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition">
+                            <i class="fa-solid fa-qrcode text-sm w-5 text-center"></i>
+                            <span>ตู้สแกนคืนหนังสือ Self Kiosk</span>
+                        </button>
+
+                        <button @click="activeTab = 'notifications'; currentSubPage = 'main'" 
+                                :class="activeTab === 'notifications' && currentSubPage === 'main' ? 'bg-slate-900 text-white font-medium shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+                                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition justify-between">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-bell text-sm w-5 text-center"></i>
+                                <span>การแจ้งเตือน Alerts</span>
+                            </div>
+                            <span v-if="unreadNotificationsCount > 0" class="px-1.5 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full">
+                                {{ unreadNotificationsCount }}
+                            </span>
+                        </button>
+
+                        <div class="pt-4 mt-4 border-t border-slate-100">
+                            <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">เจ้าหน้าที่</p>
+                            <button @click="openPinModal" 
+                                    :class="currentSubPage === 'admin' ? 'bg-indigo-900 text-white font-medium shadow-sm' : 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100'"
+                                    class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition">
+                                <i class="fa-solid fa-user-gear text-sm w-5 text-center"></i>
+                                <span>แผงควบคุมบรรณารักษ์</span>
+                            </button>
                         </div>
-                    </div>
+                    </nav>
                 </div>
+
+                <!-- Footer system status -->
+                <div class="pt-4 border-t border-slate-100 text-center text-[10px] text-slate-400 space-y-1">
+                    <p class="flex items-center justify-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        ระบบเชื่อมต่อฐานข้อมูลปกติ
+                    </p>
+                    <p>© 2026 SMART LIBRARY System</p>
+                </div>
+            </aside>
+
+            <!-- MOBILE MENU DRAWER OVERLAY -->
+            <div v-if="isMobileMenuOpen" @click="isMobileMenuOpen = false" class="md:hidden fixed inset-0 bg-slate-950/60 z-40 backdrop-blur-xs"></div>
+            <div v-if="isMobileMenuOpen" class="md:hidden fixed inset-y-0 left-0 w-64 bg-white z-50 p-4 flex flex-col justify-between shadow-2xl">
+                <div>
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-3">
+                        <span class="font-bold text-slate-900">เมนูการใช้งาน</span>
+                        <button @click="isMobileMenuOpen = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <nav class="space-y-1.5">
+                        <button @click="activeTab = 'home'; currentSubPage = 'main'; isMobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-house w-4"></i> หน้าหลัก
+                        </button>
+                        <button @click="activeTab = 'search'; currentSubPage = 'main'; isMobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass w-4"></i> ค้นหาหนังสือ
+                        </button>
+                        <button @click="activeTab = 'mybooks'; currentSubPage = 'main'; isMobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-book w-4"></i> หนังสือของฉัน
+                        </button>
+                        <button @click="activeTab = 'return'; currentSubPage = 'main'; isMobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode w-4"></i> ตู้คืนหนังสือ
+                        </button>
+                        <button @click="openPinModal(); isMobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 flex items-center gap-2">
+                            <i class="fa-solid fa-user-shield w-4"></i> ระบบบรรณารักษ์
+                        </button>
+                    </nav>
+                </div>
+                <button @click="showMemberCardModal = true; isMobileMenuOpen = false" class="w-full py-2 bg-slate-900 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-id-card"></i> เปิดบัตรสมาชิก
+                </button>
             </div>
 
-            <!-- 2. SEARCH SCREEN -->
-            <div v-if="activeTab === 'search' && currentSubPage === 'main'" class="space-y-3.5">
-                <!-- Search Box -->
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-                    <input v-model="searchQuery" type="text" placeholder="ค้นหาหนังสือ ผู้แต่ง หรือหมวดหมู่" 
-                           class="w-full bg-white focus:bg-white transition pl-10 pr-9 py-2.5 rounded-xl text-xs border border-slate-200 focus:border-slate-800 outline-none shadow-sm">
-                    <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                        <i class="fa-solid fa-circle-xmark text-sm"></i>
-                    </button>
-                </div>
+            <!-- MAIN WORKSPACE CONTENT CONTAINER -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-                <!-- Category Filters -->
-                <div>
-                    <div class="flex items-center gap-1.5 mb-2 text-[11px] font-semibold text-slate-600">
-                        <i class="fa-solid fa-sliders text-xs"></i> ตัวกรอง
-                    </div>
-                    <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-                        <button v-for="cat in categories" :key="cat" @click="selectedCategory = cat"
-                                :class="selectedCategory === cat ? 'bg-slate-900 text-white font-medium' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-                                class="px-3 py-1 rounded-xl text-[11px] whitespace-nowrap transition shadow-sm">
-                            {{ cat }}
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Search Results -->
-                <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <h4 class="font-bold text-slate-500 text-[11px]">ผลการค้นหา ({{ filteredBooks.length }})</h4>
-                    </div>
+                <!-- 1. DASHBOARD / HOME VIEW -->
+                <div v-if="activeTab === 'home' && currentSubPage === 'main'" class="space-y-6">
                     
-                    <div class="space-y-2.5">
-                        <div v-for="book in filteredBooks" :key="book.id" class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm flex gap-3 items-center hover:border-slate-300 transition">
-                            <div class="w-14 h-18 bg-slate-100 rounded-lg overflow-hidden shrink-0">
-                                <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                    <!-- Welcome Hero Banner -->
+                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-6 sm:p-8 shadow-xl">
+                        <div class="relative z-10 max-w-xl">
+                            <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold rounded-full uppercase tracking-wider inline-block mb-3">
+                                Welcome Back
+                            </span>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">ยินดีต้อนรับสู่ SMART LIBRARY</h1>
+                            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">
+                                ค้นหา จอง ยืม และคืนหนังสือได้ง่ายดายด้วยระบบอัตโนมัติ ติดตามกำหนดคืนหนังสือแบบ Real-time พร้อมคลังหนังสือดิจิทัลกว่า 10,000+ เล่ม
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button @click="activeTab = 'search'" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition shadow-lg flex items-center gap-2">
+                                    <i class="fa-solid fa-magnifying-glass"></i> ค้นหาหนังสือตอนนี้
+                                </button>
+                                <button @click="showMemberCardModal = true" class="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold rounded-xl text-xs transition backdrop-blur-xs flex items-center gap-2">
+                                    <i class="fa-solid fa-qrcode"></i> แสดง QR สมาชิก
+                                </button>
                             </div>
-                            <div class="flex-1 min-w-0">
-                                <h5 class="font-bold text-xs text-slate-900 truncate">{{ book.title }}</h5>
-                                <p class="text-[11px] text-slate-500 truncate mb-0.5">{{ book.author }}</p>
-                                <p class="text-[10px] text-slate-400 mb-1.5">{{ book.category }}</p>
-                                <div class="flex items-center justify-between">
-                                    <span class="inline-flex items-center gap-1 text-[11px]">
-                                        <span class="w-1.5 h-1.5 rounded-full" :class="getStatusDotClass(book.status)"></span>
-                                        <span class="font-medium" :class="getStatusTextClass(book.status)">{{ book.status }}</span>
+                        </div>
+
+                        <!-- Abstract background geometric glow -->
+                        <div class="absolute right-0 bottom-0 top-0 w-1/3 bg-gradient-to-l from-emerald-500/10 to-transparent pointer-events-none hidden sm:block"></div>
+                        <i class="fa-solid fa-book-sparkles absolute right-8 bottom-4 text-9xl text-white/5 pointer-events-none hidden sm:block"></i>
+                    </div>
+
+                    <!-- Quick Summary Stat Cards -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        
+                        <div @click="activeTab = 'mybooks'; myBooksTab = 'borrowed'" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-500 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold text-slate-500">กำลังยืมอยู่</span>
+                                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-2xl font-black text-slate-900">{{ borrowedBooks.length }}</span>
+                                <span class="text-xs text-slate-400">เล่ม</span>
+                            </div>
+                        </div>
+
+                        <div @click="activeTab = 'mybooks'; myBooksTab = 'reserved'" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-500 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold text-slate-500">รอรับ / จองแล้ว</span>
+                                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
+                                    <i class="fa-solid fa-bookmark"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-2xl font-black text-slate-900">{{ reservedBooks.length }}</span>
+                                <span class="text-xs text-slate-400">รายการ</span>
+                            </div>
+                        </div>
+
+                        <div @click="activeTab = 'mybooks'; myBooksTab = 'history'" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-500 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold text-slate-500">คืนแล้วทั้งหมด</span>
+                                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-2xl font-black text-slate-900">{{ historyBooks.length }}</span>
+                                <span class="text-xs text-slate-400">เล่ม</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold text-slate-500">ค่าปรับคงค้าง</span>
+                                <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold">
+                                    <i class="fa-solid fa-baht-sign"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-2xl font-black text-slate-900">0.00</span>
+                                <span class="text-xs text-slate-400">บาท</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Due Soon Alert Banner -->
+                    <div v-if="dueSoonBook" class="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-xs text-rose-900">เตือน: หนังสือใกล้ถึงกำหนดคืน!</h4>
+                                <p class="text-xs text-rose-700">เรื่อง <strong>"{{ dueSoonBook.title }}"</strong> กำหนดคืนภายใน {{ dueSoonBook.dueDate }}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <button @click="renewBook(dueSoonBook)" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-xs">
+                                ต่ออายุการยืม (+14 วัน)
+                            </button>
+                            <button @click="openBookDetail(dueSoonBook)" class="px-3 py-1.5 bg-white border border-rose-200 text-rose-800 rounded-xl text-xs font-bold hover:bg-rose-100 transition">
+                                ดูรายละเอียด
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recommended Books Showcase Grid -->
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-black text-slate-900 text-lg">หนังสือแนะนำประจำสัปดาห์</h3>
+                                <p class="text-xs text-slate-500">หนังสือยอดนิยมที่มีผู้ยืมอ่านมากที่สุดในระบบ</p>
+                            </div>
+                            <button @click="activeTab = 'search'" class="text-xs font-bold text-slate-700 hover:text-slate-950 flex items-center gap-1">
+                                คลังหนังสือทั้งหมด <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                            <div v-for="book in recommendedBooks" :key="book.id" 
+                                 @click="openBookDetail(book)" 
+                                 class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs hover:shadow-md hover:border-slate-400 transition cursor-pointer flex flex-col group">
+                                <div class="aspect-[3/4] bg-slate-100 rounded-xl mb-3 overflow-hidden relative">
+                                    <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                    <span :class="getStatusBadgeClass(book.status)" class="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs backdrop-blur-xs">
+                                        {{ book.status }}
                                     </span>
-                                    <button @click="openBookDetail(book)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-medium transition">
+                                </div>
+                                <h4 class="font-bold text-xs text-slate-900 truncate mb-0.5 group-hover:text-emerald-600 transition">{{ book.title }}</h4>
+                                <p class="text-[11px] text-slate-500 truncate mb-2">{{ book.author }}</p>
+                                <div class="mt-auto flex items-center justify-between pt-2 border-t border-slate-100 text-[10px] text-slate-500">
+                                    <span><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>{{ book.location || 'ชั้น 2-B' }}</span>
+                                    <span class="font-medium text-emerald-600">พร้อม {{ book.availableCopies }} เล่ม</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 2. CATALOG SEARCH VIEW -->
+                <div v-if="activeTab === 'search' && currentSubPage === 'main'" class="space-y-6">
+                    
+                    <!-- Search Header & Filters -->
+                    <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                        <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                            <!-- Search Input -->
+                            <div class="relative flex-1">
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-slate-400 text-sm"></i>
+                                <input v-model="searchQuery" 
+                                       type="text" 
+                                       placeholder="พิมพ์ชื่อหนังสือ ชื่อผู้แต่ง หรือ ISBN..." 
+                                       class="w-full bg-slate-50 focus:bg-white text-xs pl-11 pr-10 py-3 rounded-2xl border border-slate-200 focus:border-slate-800 outline-none transition shadow-xs">
+                                <button v-if="searchQuery" @click="searchQuery = ''" class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600">
+                                    <i class="fa-solid fa-circle-xmark text-base"></i>
+                                </button>
+                            </div>
+
+                            <!-- View Mode Selector -->
+                            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl self-end md:self-auto">
+                                <button @click="catalogViewMode = 'grid'" 
+                                        :class="catalogViewMode === 'grid' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-grip"></i> Grid
+                                </button>
+                                <button @click="catalogViewMode = 'list'" 
+                                        :class="catalogViewMode === 'list' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-list"></i> List
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Category Filters Pills -->
+                        <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pt-1">
+                            <span class="text-xs font-bold text-slate-400 shrink-0 mr-1"><i class="fa-solid fa-filter"></i> หมวดหมู่:</span>
+                            <button v-for="cat in categories" :key="cat" @click="selectedCategory = cat"
+                                    :class="selectedCategory === cat ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                                    class="px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition">
+                                {{ cat }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Catalog Results Grid / List -->
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <p class="text-xs font-bold text-slate-500">พบหนังสือทั้งหมด {{ filteredBooks.length }} รายการ</p>
+                        </div>
+
+                        <!-- GRID VIEW -->
+                        <div v-if="catalogViewMode === 'grid'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            <div v-for="book in filteredBooks" :key="book.id" 
+                                 class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs hover:border-slate-400 transition flex flex-col justify-between">
+                                <div>
+                                    <div class="aspect-[3/4] bg-slate-100 rounded-xl mb-3 overflow-hidden relative">
+                                        <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                        <span :class="getStatusBadgeClass(book.status)" class="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs">
+                                            {{ book.status }}
+                                        </span>
+                                    </div>
+                                    <h4 class="font-bold text-xs text-slate-900 line-clamp-1 mb-0.5">{{ book.title }}</h4>
+                                    <p class="text-[11px] text-slate-500 line-clamp-1 mb-1">{{ book.author }}</p>
+                                    <span class="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] rounded mb-3">{{ book.category }}</span>
+                                </div>
+                                
+                                <button @click="openBookDetail(book)" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-info"></i> รายละเอียด
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- LIST VIEW -->
+                        <div v-else class="space-y-3">
+                            <div v-for="book in filteredBooks" :key="book.id" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-4 hover:border-slate-300 transition">
+                                <div class="flex items-center gap-4 min-w-0">
+                                    <div class="w-14 h-20 bg-slate-100 rounded-xl overflow-hidden shrink-0">
+                                        <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span :class="getStatusBadgeClass(book.status)" class="text-[10px] px-2 py-0.5 rounded font-bold">
+                                                {{ book.status }}
+                                            </span>
+                                            <span class="text-[11px] text-slate-400">• {{ book.category }}</span>
+                                        </div>
+                                        <h4 class="font-bold text-sm text-slate-900 truncate">{{ book.title }}</h4>
+                                        <p class="text-xs text-slate-500 truncate mb-1">ผู้แต่ง: {{ book.author }} | สำนักพิมพ์: {{ book.publisher || 'Penguin' }}</p>
+                                        <p class="text-[11px] text-slate-400">ตำแหน่งจัดเก็บ: <strong class="text-slate-700">{{ book.location || 'ล็อก A-12' }}</strong></p>
+                                    </div>
+                                </div>
+                                <div class="shrink-0">
+                                    <button @click="openBookDetail(book)" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs">
                                         ดูรายละเอียด
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <div v-if="filteredBooks.length === 0" class="text-center py-12 text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass text-3xl mb-2"></i>
-                            <p class="text-xs">ไม่พบหนังสือที่คุณค้นหา</p>
+                        <!-- Empty Search Result -->
+                        <div v-if="filteredBooks.length === 0" class="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-4xl mb-3"></i>
+                            <p class="font-bold text-slate-700 text-sm">ไม่พบหนังสือที่คุณค้นหา</p>
+                            <p class="text-xs mt-1">ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น</p>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- 2.1 BOOK DETAIL SCREEN -->
-            <div v-if="currentSubPage === 'book-detail' && selectedBook" class="space-y-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="flex gap-3">
-                        <div class="w-20 h-28 bg-slate-100 rounded-xl overflow-hidden shrink-0 shadow-sm">
+                </div>
+
+                <!-- 2.1 BOOK DETAIL SUBPAGE VIEW -->
+                <div v-if="currentSubPage === 'book-detail' && selectedBook" class="space-y-6 max-w-4xl mx-auto">
+                    
+                    <button @click="currentSubPage = 'main'" class="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold text-xs">
+                        <i class="fa-solid fa-arrow-left"></i> ย้อนกลับไปหน้าก่อนหน้า
+                    </button>
+
+                    <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        <!-- Book Cover Image -->
+                        <div class="aspect-[3/4] bg-slate-100 rounded-2xl overflow-hidden shadow-md relative">
                             <img :src="selectedBook.cover" :alt="selectedBook.title" class="w-full h-full object-cover">
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="font-bold text-sm text-slate-900 leading-tight mb-1">{{ selectedBook.title }}</h3>
-                            <p class="text-xs text-slate-500 mb-2">{{ selectedBook.author }}</p>
-                            <div class="text-[11px] text-slate-500 space-y-0.5">
-                                <p><span class="text-slate-400">หมวดหมู่:</span> {{ selectedBook.category }}</p>
-                                <p><span class="text-slate-400">สำนักพิมพ์:</span> {{ selectedBook.publisher || 'Penguin Books' }}</p>
-                                <p><span class="text-slate-400">ปีที่พิมพ์:</span> {{ selectedBook.year || '2018' }}</p>
+
+                        <!-- Book Details Content -->
+                        <div class="md:col-span-2 flex flex-col justify-between space-y-4">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span :class="getStatusBadgeClass(selectedBook.status)" class="text-xs px-2.5 py-1 rounded-lg font-bold">
+                                        {{ selectedBook.status }}
+                                    </span>
+                                    <span class="text-xs text-slate-400">หมวดหมู่: {{ selectedBook.category }}</span>
+                                </div>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight mb-2">{{ selectedBook.title }}</h2>
+                                <p class="text-xs text-slate-600 font-medium mb-4">ผู้เขียน: <span class="text-slate-900 font-bold">{{ selectedBook.author }}</span></p>
+                                
+                                <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-xs mb-4">
+                                    <div><span class="text-slate-400 block mb-0.5">สำนักพิมพ์</span><strong class="text-slate-800">{{ selectedBook.publisher || 'Penguin' }}</strong></div>
+                                    <div><span class="text-slate-400 block mb-0.5">ปีที่พิมพ์</span><strong class="text-slate-800">{{ selectedBook.year || '2022' }}</strong></div>
+                                    <div><span class="text-slate-400 block mb-0.5">ชั้นวางหนังสือ</span><strong class="text-slate-800">{{ selectedBook.location || 'อาคาร 1 ชั้น 2 ล็อก B3' }}</strong></div>
+                                    <div><span class="text-slate-400 block mb-0.5">จำนวนพร้อมยืม</span><strong class="text-emerald-600 font-bold">{{ selectedBook.availableCopies }} เล่ม</strong></div>
+                                </div>
+
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    หนังสือเล่มนี้บรรจุความรู้และเนื้อหาสาระที่เป็นประโยชน์สำหรับการศึกษาค้นคว้า ตลอดจนพัฒนาศักยภาพและการเรียนรู้ของสมาชิกห้องสมุด SMART LIBRARY สามารถกดจองล่วงหน้าและมารับหนังสือได้ที่ห้องสมุดตามวันเวลาที่กำหนด
+                                </p>
+                            </div>
+
+                            <!-- Reservation / Action Panel -->
+                            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-[10px] text-slate-400">กำหนดวันที่รับหนังสือได้:</p>
+                                    <p class="text-xs font-bold text-slate-800"><i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i>{{ bookingDate }}</p>
+                                </div>
+
+                                <button @click="reserveBook(selectedBook)" 
+                                        :disabled="selectedBook.status !== 'ว่าง'"
+                                        :class="selectedBook.status === 'ว่าง' ? 'bg-slate-900 hover:bg-slate-800 text-white shadow-md' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                                        class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-bookmark"></i> จองหนังสือเล่มนี้
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span class="text-slate-500">สถานะ</span>
-                        <span class="inline-flex items-center gap-1.5 font-semibold" :class="getStatusTextClass(selectedBook.status)">
-                            <span class="w-2 h-2 rounded-full" :class="getStatusDotClass(selectedBook.status)"></span>
-                            {{ selectedBook.status }}
-                        </span>
-                    </div>
-                    <div class="mt-1 flex items-center justify-between text-xs">
-                        <span class="text-slate-500">จำนวนเล่มที่พร้อมให้บริการ</span>
-                        <span class="font-bold text-slate-800">{{ selectedBook.availableCopies }} เล่ม</span>
                     </div>
                 </div>
 
-                <!-- Booking Pickup Options -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider">วันที่สามารถรับหนังสือได้</h4>
+                <!-- 3. MY BOOKS VIEW -->
+                <div v-if="activeTab === 'mybooks' && currentSubPage === 'main'" class="space-y-6">
                     
-                    <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                        <i class="fa-regular fa-calendar-check text-slate-700 text-lg"></i>
-                        <div>
-                            <p class="text-xs font-bold text-slate-800">{{ bookingDate }}</p>
-                            <p class="text-[10px] text-slate-500">เวลา 09:00 - 17:00 น.</p>
+                    <!-- Subtab Navigation Switcher -->
+                    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-1">
+                        <button @click="myBooksTab = 'borrowed'" 
+                                :class="myBooksTab === 'borrowed' ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-book-open"></i> กำลังยืมอยู่ ({{ borrowedBooks.length }})
+                        </button>
+                        <button @click="myBooksTab = 'reserved'" 
+                                :class="myBooksTab === 'reserved' ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bookmark"></i> รอการรับ / จอง ({{ reservedBooks.length }})
+                        </button>
+                        <button @click="myBooksTab = 'history'" 
+                                :class="myBooksTab === 'history' ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left"></i> ประวัติการยืม ({{ historyBooks.length }})
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: BORROWED BOOKS LIST -->
+                    <div v-if="myBooksTab === 'borrowed'" class="space-y-4">
+                        <div v-for="book in borrowedBooks" :key="book.id" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-22 bg-slate-100 rounded-xl overflow-hidden shrink-0">
+                                    <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                </div>
+                                <div class="space-y-1">
+                                    <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded">กำลังยืม</span>
+                                    <h4 class="font-bold text-sm text-slate-900">{{ book.title }}</h4>
+                                    <p class="text-xs text-slate-500">{{ book.author }}</p>
+                                    <div class="text-[11px] text-slate-500 pt-1 flex items-center gap-4">
+                                        <span>วันที่ยืม: <strong class="text-slate-800">{{ book.borrowDate }}</strong></span>
+                                        <span>กำหนดคืน: <strong class="text-rose-600 font-bold">{{ book.dueDate }}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 self-end sm:self-center w-full sm:w-auto">
+                                <button @click="renewBook(book)" class="flex-1 sm:flex-none px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition">
+                                    ต่ออายุการยืม
+                                </button>
+                                <button @click="openReturnPageForBook(book)" class="flex-1 sm:flex-none px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+                                    ไปที่ตู้คืนหนังสือ
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="borrowedBooks.length === 0" class="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400">
+                            <i class="fa-solid fa-book-open text-4xl mb-3"></i>
+                            <p class="font-bold text-slate-700 text-sm">ไม่มีหนังสือที่กำลังยืมในขณะนี้</p>
+                            <button @click="activeTab = 'search'" class="mt-3 px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl">ค้นหาหนังสือยืมอ่าน</button>
                         </div>
                     </div>
 
-                    <button @click="reserveBook(selectedBook)" 
-                            :disabled="selectedBook.status !== 'ว่าง'"
-                            :class="selectedBook.status === 'ว่าง' ? 'bg-slate-900 hover:bg-slate-800 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
-                            class="w-full py-2.5 rounded-xl font-bold text-xs transition shadow-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-bookmark"></i> จองหนังสือ
-                    </button>
-                </div>
-            </div>
-
-            <!-- 3. MY BOOKS SCREEN -->
-            <div v-if="activeTab === 'mybooks' && currentSubPage === 'main'" class="space-y-3.5">
-                <!-- Sub Tab Switcher -->
-                <div class="grid grid-cols-3 bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-                    <button @click="myBooksTab = 'borrowed'" 
-                            :class="myBooksTab === 'borrowed' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="py-1.5 rounded-lg transition text-center text-[11px]">
-                        กำลังยืม ({{ borrowedBooks.length }})
-                    </button>
-                    <button @click="myBooksTab = 'reserved'" 
-                            :class="myBooksTab === 'reserved' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="py-1.5 rounded-lg transition text-center text-[11px]">
-                        จองแล้ว ({{ reservedBooks.length }})
-                    </button>
-                    <button @click="myBooksTab = 'history'" 
-                            :class="myBooksTab === 'history' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="py-1.5 rounded-lg transition text-center text-[11px]">
-                        ประวัติ ({{ historyBooks.length }})
-                    </button>
-                </div>
-
-                <!-- Borrowed List -->
-                <div v-if="myBooksTab === 'borrowed'" class="space-y-3">
-                    <div v-for="book in borrowedBooks" :key="book.id" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-                        <div class="flex gap-3">
-                            <div class="w-14 h-18 bg-slate-100 rounded-lg overflow-hidden shrink-0">
-                                <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex justify-between items-start">
-                                    <h5 class="font-bold text-xs text-slate-900 truncate">{{ book.title }}</h5>
-                                    <span class="bg-slate-100 text-slate-600 text-[9px] px-1.5 py-0.5 rounded font-medium">กำลังยืม</span>
+                    <!-- TAB 2: RESERVED BOOKS LIST -->
+                    <div v-if="myBooksTab === 'reserved'" class="space-y-4">
+                        <div v-for="book in reservedBooks" :key="book.id" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-22 bg-slate-100 rounded-xl overflow-hidden shrink-0">
+                                    <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
                                 </div>
-                                <p class="text-[11px] text-slate-500 truncate mb-1.5">{{ book.author }}</p>
-                                <div class="text-[10px] text-slate-500 space-y-0.5">
-                                    <p>ยืมเมื่อ: <span class="text-slate-700 font-medium">{{ book.borrowDate }}</span></p>
-                                    <p>กำหนดคืน: <span class="text-rose-600 font-bold">{{ book.dueDate }}</span></p>
+                                <div class="space-y-1">
+                                    <span class="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded">รอการรับหนังสือ</span>
+                                    <h4 class="font-bold text-sm text-slate-900">{{ book.title }}</h4>
+                                    <p class="text-xs text-slate-500">{{ book.author }}</p>
+                                    <p class="text-[11px] text-slate-600">วันที่สามารถติดต่อรับหนังสือ: <strong class="text-slate-900">{{ book.pickupDate }}</strong></p>
                                 </div>
                             </div>
-                        </div>
-                        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
-                            <button @click="renewBook(book)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold transition">
-                                ต่ออายุการยืม
-                            </button>
-                            <button @click="openReturnPageForBook(book)" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold transition">
-                                คืนหนังสือ
-                            </button>
-                        </div>
-                    </div>
-
-                    <div v-if="borrowedBooks.length === 0" class="text-center py-10 text-slate-400">
-                        <i class="fa-solid fa-book-open text-3xl mb-2"></i>
-                        <p class="text-xs">ไม่มีหนังสือที่กำลังยืมในขณะนี้</p>
-                    </div>
-                </div>
-
-                <!-- Reserved List -->
-                <div v-if="myBooksTab === 'reserved'" class="space-y-3">
-                    <div v-for="book in reservedBooks" :key="book.id" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-                        <div class="flex gap-3">
-                            <div class="w-14 h-18 bg-slate-100 rounded-lg overflow-hidden shrink-0">
-                                <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex justify-between items-start">
-                                    <h5 class="font-bold text-xs text-slate-900 truncate">{{ book.title }}</h5>
-                                    <span class="bg-amber-100 text-amber-700 text-[9px] px-1.5 py-0.5 rounded font-medium">รอการรับ</span>
-                                </div>
-                                <p class="text-[11px] text-slate-500 truncate mb-1.5">{{ book.author }}</p>
-                                <div class="text-[10px] text-slate-500">
-                                    <p>วันที่สามารถรับได้: <span class="text-slate-800 font-bold">{{ book.pickupDate }}</span></p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
-                            <button @click="cancelReservation(book)" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-semibold transition">
+                            <button @click="cancelReservation(book)" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition self-end sm:self-center">
                                 ยกเลิกการจอง
                             </button>
                         </div>
-                    </div>
 
-                    <div v-if="reservedBooks.length === 0" class="text-center py-10 text-slate-400">
-                        <i class="fa-solid fa-bookmark text-3xl mb-2"></i>
-                        <p class="text-xs">ไม่มีรายการจองในขณะนี้</p>
-                    </div>
-                </div>
-
-                <!-- Borrow History List -->
-                <div v-if="myBooksTab === 'history'" class="space-y-2.5">
-                    <div v-for="book in historyBooks" :key="book.id" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex gap-3 items-center">
-                        <div class="w-12 h-16 bg-slate-100 rounded-lg overflow-hidden shrink-0">
-                            <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                        <div v-if="reservedBooks.length === 0" class="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400">
+                            <i class="fa-solid fa-bookmark text-4xl mb-3"></i>
+                            <p class="font-bold text-slate-700 text-sm">ไม่มีรายการจองหนังสือ</p>
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <h5 class="font-bold text-xs text-slate-900 truncate">{{ book.title }}</h5>
-                            <p class="text-[11px] text-slate-500 truncate mb-1">{{ book.author }}</p>
-                            <div class="text-[10px] text-slate-400">
-                                <p>ยืมเมื่อ: {{ book.borrowDate }}</p>
-                                <p>คืนเมื่อ: <span class="text-emerald-600 font-medium">{{ book.returnDate }}</span></p>
+                    </div>
+
+                    <!-- TAB 3: HISTORY LIST -->
+                    <div v-if="myBooksTab === 'history'" class="space-y-3">
+                        <div v-for="book in historyBooks" :key="book.id" class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-16 bg-slate-100 rounded-lg overflow-hidden shrink-0">
+                                    <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-xs text-slate-900">{{ book.title }}</h4>
+                                    <p class="text-[11px] text-slate-500">{{ book.author }}</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">ยืมเมื่อ: {{ book.borrowDate }} | คืนสำเร็จ: <span class="text-emerald-600 font-bold">{{ book.returnDate }}</span></p>
+                                </div>
                             </div>
-                        </div>
-                        <span class="text-emerald-600 font-medium text-[10px] bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-100">คืนแล้ว</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. NOTIFICATIONS SCREEN -->
-            <div v-if="activeTab === 'notifications' && currentSubPage === 'main'" class="space-y-3">
-                <!-- Filter Buttons -->
-                <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-                    <button v-for="filter in notifFilters" :key="filter" @click="selectedNotifFilter = filter"
-                            :class="selectedNotifFilter === filter ? 'bg-slate-900 text-white font-medium' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-                            class="px-3 py-1 rounded-full text-[11px] whitespace-nowrap transition shadow-sm">
-                        {{ filter }}
-                    </button>
-                </div>
-
-                <!-- Notifications List -->
-                <div class="space-y-2">
-                    <div v-for="notif in filteredNotifications" :key="notif.id" 
-                         @click="notif.read = true"
-                         :class="notif.read ? 'bg-white opacity-80' : 'bg-white ring-1 ring-slate-300 shadow-sm'"
-                         class="p-3 rounded-2xl border border-slate-200 flex gap-2.5 items-start cursor-pointer hover:border-slate-300 transition">
-                        <div :class="getNotifIconBg(notif.type)" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs mt-0.5">
-                            <i :class="getNotifIcon(notif.type)"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex justify-between items-baseline mb-0.5">
-                                <h5 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                                    {{ notif.title }}
-                                    <span v-if="!notif.read" class="w-1.5 h-1.5 bg-rose-500 rounded-full"></span>
-                                </h5>
-                                <span class="text-[9px] text-slate-400">{{ notif.time }}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 leading-snug">{{ notif.message }}</p>
+                            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-lg shrink-0">
+                                <i class="fa-solid fa-check mr-1"></i>คืนแล้ว
+                            </span>
                         </div>
                     </div>
 
-                    <div v-if="filteredNotifications.length === 0" class="text-center py-12 text-slate-400">
-                        <i class="fa-regular fa-bell text-3xl mb-2"></i>
-                        <p class="text-xs">ไม่มีการแจ้งเตือน</p>
-                    </div>
                 </div>
-            </div>
 
-            <!-- 5. RETURN SCANNER SCREEN -->
-            <div v-if="activeTab === 'return' && currentSubPage === 'main'" class="space-y-3.5">
-                <!-- Barcode / QR Scanner Container -->
-                <div class="bg-slate-900 rounded-2xl p-5 text-center text-white relative overflow-hidden shadow-md">
-                    <p class="text-xs text-slate-300 mb-3">สแกน Barcode / QR Code ของหนังสือ</p>
+                <!-- 4. RETURN KIOSK VIEW -->
+                <div v-if="activeTab === 'return' && currentSubPage === 'main'" class="space-y-6 max-w-2xl mx-auto">
                     
-                    <!-- Scanner Viewfinder Box -->
-                    <div class="w-44 h-28 border-2 border-dashed border-white/60 rounded-xl mx-auto relative flex flex-col items-center justify-center bg-black/30 overflow-hidden">
-                        <!-- Laser Animation -->
-                        <div class="w-full h-0.5 bg-rose-500 shadow-[0_0_8px_#f43f5e] absolute scanner-line"></div>
-                        <i class="fa-solid fa-barcode text-4xl text-white/30"></i>
+                    <div class="bg-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl text-center relative overflow-hidden space-y-5">
+                        <div>
+                            <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold rounded-full uppercase">Self-Service Kiosk</span>
+                            <h3 class="text-xl font-black mt-2">ตู้สแกนคืนหนังสืออัตโนมัติ</h3>
+                            <p class="text-xs text-slate-400 mt-1">วางบาร์โค้ดหนังสือลงในช่องสแกนด้านล่างเพื่อคืนหนังสือเข้าคลัง</p>
+                        </div>
+
+                        <!-- Scanner Viewfinder -->
+                        <div class="w-64 h-36 border-2 border-dashed border-emerald-400/70 rounded-2xl mx-auto relative flex flex-col items-center justify-center bg-black/40 overflow-hidden shadow-inner">
+                            <div class="w-full h-0.5 bg-rose-500 shadow-[0_0_12px_#f43f5e] absolute scanner-line"></div>
+                            <i class="fa-solid fa-barcode text-5xl text-white/20"></i>
+                            <span class="text-[10px] text-slate-400 mt-2 font-mono">SCANNING BARCODE...</span>
+                        </div>
+
+                        <!-- Book Selector Dropdown for Scan Simulation -->
+                        <div class="max-w-md mx-auto text-left space-y-1">
+                            <label class="text-[11px] text-slate-300 font-semibold block">เลือกหนังสือในรายการยืมเพื่อจำลองการสแกน:</label>
+                            <select v-model="selectedScanBookId" class="w-full bg-slate-800 text-white text-xs p-3 rounded-xl border border-slate-700 outline-none focus:border-emerald-400">
+                                <option v-for="b in borrowedBooks" :key="b.id" :value="b.id">
+                                    {{ b.title }} (ยืมโดย: {{ b.borrowerName }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <button @click="simulateScan" class="w-full max-w-md py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition">
+                            <i class="fa-solid fa-camera mr-1.5"></i> จำลองสแกนบาร์โค้ดหนังสือ
+                        </button>
                     </div>
 
-                    <!-- Book Selector Dropdown for Scan Simulation -->
-                    <div class="mt-4 text-left">
-                        <label class="text-[10px] text-slate-400 mb-1 block">เลือกหนังสือที่จะจำลองสแกนคืน:</label>
-                        <select v-model="selectedScanBookId" class="w-full bg-slate-800 text-white text-xs p-2 rounded-lg border border-slate-700 outline-none">
-                            <option v-for="b in borrowedBooks" :key="b.id" :value="b.id">
-                                {{ b.title }}
-                            </option>
-                        </select>
+                    <!-- Target Book Scan Result -->
+                    <div v-if="returnBookTarget" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span class="text-xs font-bold text-slate-500 uppercase">พบข้อมูลหนังสือในระบบ</span>
+                            <span class="text-xs font-bold text-emerald-600"><i class="fa-solid fa-circle-check"></i> พร้อมคืน</span>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-22 bg-slate-100 rounded-xl overflow-hidden shrink-0">
+                                <img :src="returnBookTarget.cover" :alt="returnBookTarget.title" class="w-full h-full object-cover">
+                            </div>
+                            <div class="space-y-1">
+                                <h4 class="font-bold text-sm text-slate-900">{{ returnBookTarget.title }}</h4>
+                                <p class="text-xs text-slate-500">{{ returnBookTarget.author }}</p>
+                                <p class="text-[11px] text-slate-400">วันที่ยืม: {{ returnBookTarget.borrowDate }} | กำหนดคืน: {{ returnBookTarget.dueDate }}</p>
+                            </div>
+                        </div>
+
+                        <button @click="confirmReturn" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition shadow-md">
+                            ยืนยันการคืนหนังสือเล่มนี้
+                        </button>
                     </div>
 
-                    <button @click="simulateScan" class="mt-3 w-full py-2 bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs rounded-xl shadow transition">
-                        <i class="fa-solid fa-camera mr-1"></i> สแกนเพื่อคืนหนังสือ
-                    </button>
                 </div>
 
-                <!-- Book Target Return Card -->
-                <div v-if="returnBookTarget" class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <h4 class="font-bold text-[11px] text-slate-500 uppercase tracking-wider">รายละเอียดหนังสือ</h4>
-                    <div class="flex gap-3">
-                        <div class="w-12 h-16 bg-slate-100 rounded-lg overflow-hidden shrink-0">
-                            <img :src="returnBookTarget.cover" :alt="returnBookTarget.title" class="w-full h-full object-cover">
-                        </div>
-                        <div class="flex-1 min-w-0 text-xs space-y-0.5">
-                            <h5 class="font-bold text-xs text-slate-900 truncate">{{ returnBookTarget.title }}</h5>
-                            <p class="text-slate-500 text-[11px]">{{ returnBookTarget.author }}</p>
-                            <p class="text-slate-500 text-[10px]">ยืมเมื่อ: {{ returnBookTarget.borrowDate }}</p>
-                            <p class="text-slate-500 text-[10px]">กำหนดคืน: {{ returnBookTarget.dueDate }}</p>
+                <!-- 5. NOTIFICATIONS VIEW -->
+                <div v-if="activeTab === 'notifications' && currentSubPage === 'main'" class="space-y-4 max-w-3xl mx-auto">
+                    
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-black text-slate-900 text-lg">รายการแจ้งเตือนทั้งหมด</h3>
+                        <button @click="notifications.forEach(n => n.read = true)" class="text-xs font-bold text-slate-500 hover:text-slate-800">
+                            ทำเป็นอ่านแล้วทั้งหมด
+                        </button>
+                    </div>
+
+                    <!-- Filter pills -->
+                    <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+                        <button v-for="filter in notifFilters" :key="filter" @click="selectedNotifFilter = filter"
+                                :class="selectedNotifFilter === filter ? 'bg-slate-900 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
+                                class="px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition">
+                            {{ filter }}
+                        </button>
+                    </div>
+
+                    <!-- Notification Cards -->
+                    <div class="space-y-2.5">
+                        <div v-for="notif in filteredNotifications" :key="notif.id" 
+                             @click="notif.read = true"
+                             :class="notif.read ? 'bg-white opacity-75' : 'bg-white ring-2 ring-emerald-500/30 shadow-xs'"
+                             class="p-4 rounded-2xl border border-slate-200 flex items-start gap-3.5 transition cursor-pointer hover:border-slate-300">
+                            
+                            <div :class="getNotifIconBg(notif.type)" class="w-10 h-10 rounded-xl flex items-center justify-center text-sm shrink-0 mt-0.5">
+                                <i :class="getNotifIcon(notif.type)"></i>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between mb-1">
+                                    <h4 class="font-bold text-xs text-slate-900 flex items-center gap-2">
+                                        {{ notif.title }}
+                                        <span v-if="!notif.read" class="w-2 h-2 bg-rose-500 rounded-full"></span>
+                                    </h4>
+                                    <span class="text-[10px] text-slate-400 font-mono">{{ notif.time }}</span>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">{{ notif.message }}</p>
+                            </div>
                         </div>
                     </div>
 
-                    <button @click="confirmReturn" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition shadow-sm">
-                        ยืนยันการคืน
+                </div>
+
+                <!-- 6. LIBRARIAN / ADMIN PORTAL VIEW -->
+                <div v-if="currentSubPage === 'admin'" class="space-y-6">
+                    
+                    <!-- Admin Portal Banner Header -->
+                    <div class="bg-indigo-950 text-white p-6 rounded-3xl shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center font-bold text-xl text-white shadow-md">
+                                <i class="fa-solid fa-user-shield"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-black leading-tight">ระบบการจัดการสำหรับบรรณารักษ์</h2>
+                                <p class="text-xs text-indigo-300">ควบคุมคลังหนังสือ อนุมัติคำขอยืม และตรวจสอบผู้ใช้งานระบบ</p>
+                            </div>
+                        </div>
+
+                        <button @click="currentSubPage = 'main'; activeTab = 'home'" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition border border-white/20">
+                            <i class="fa-solid fa-arrow-left mr-1"></i> กลับหน้าผู้ใช้งาน
+                        </button>
+                    </div>
+
+                    <!-- Admin Subtabs Switcher -->
+                    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-1">
+                        <button @click="adminTab = 'books'" 
+                                :class="adminTab === 'books' ? 'bg-indigo-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-book"></i> คลังหนังสือทั้งหมด ({{ books.length }})
+                        </button>
+                        <button @click="adminTab = 'approvals'" 
+                                :class="adminTab === 'approvals' ? 'bg-indigo-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left"></i> คำขออนุมัติการยืม ({{ reservedBooks.length }})
+                        </button>
+                        <button @click="adminTab = 'borrowers'" 
+                                :class="adminTab === 'borrowers' ? 'bg-indigo-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 py-2.5 rounded-xl text-xs transition text-center flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-users"></i> รายชื่อผู้ยืมปัจจุบัน ({{ borrowedBooks.length }})
+                        </button>
+                    </div>
+
+                    <!-- ADMIN TAB 1: BOOK CATALOG MANAGEMENT -->
+                    <div v-if="adminTab === 'books'" class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-sm">รายการหนังสือในฐานข้อมูล</h3>
+                            <button @click="openAddBookModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> เพิ่มหนังสือใหม่
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div v-for="book in books" :key="book.id" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-12 h-16 bg-slate-100 rounded-lg overflow-hidden shrink-0">
+                                        <img :src="book.cover" :alt="book.title" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h4 class="font-bold text-xs text-slate-900 truncate">{{ book.title }}</h4>
+                                        <p class="text-[11px] text-slate-500 truncate">{{ book.author }}</p>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <span :class="getStatusBadgeClass(book.status)" class="text-[9px] px-1.5 py-0.5 rounded font-bold">
+                                                {{ book.status }}
+                                            </span>
+                                            <span class="text-[10px] text-slate-400">คงเหลือ: {{ book.availableCopies }} เล่ม</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button @click="openEditBookModal(book)" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs transition">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <button @click="confirmDeleteBook(book)" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs transition">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN TAB 2: BORROW APPROVALS -->
+                    <div v-if="adminTab === 'approvals'" class="space-y-4">
+                        <div v-for="res in reservedBooks" :key="res.id" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-14 h-20 bg-slate-100 rounded-xl overflow-hidden shrink-0">
+                                    <img :src="res.cover" :alt="res.title" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <span class="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded">คำขอจองยืม</span>
+                                    <h4 class="font-bold text-sm text-slate-900 mt-0.5">{{ res.title }}</h4>
+                                    <p class="text-xs text-slate-500">{{ res.author }}</p>
+                                    <p class="text-[11px] text-slate-600 mt-1">ผู้ขอจอง: <strong class="text-indigo-900">{{ res.borrowerName || 'น้องสบาย' }}</strong> ({{ res.studentId || 'STD-6601' }})</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-center">
+                                <button @click="cancelReservation(res)" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition">
+                                    ปฏิเสธ
+                                </button>
+                                <button @click="approveBorrow(res)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1">
+                                    <i class="fa-solid fa-check"></i> อนุมัติการยืม
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="reservedBooks.length === 0" class="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400">
+                            <i class="fa-solid fa-clipboard-check text-4xl mb-3"></i>
+                            <p class="font-bold text-slate-700 text-sm">ไม่มีคำขออนุมัติการยืมหนังสือ</p>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN TAB 3: ACTIVE BORROWERS LIST -->
+                    <div v-if="adminTab === 'borrowers'" class="space-y-3">
+                        <div v-for="b in borrowedBooks" :key="b.id" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+                                    <i class="fa-solid fa-user-graduate"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-xs text-slate-900">{{ b.borrowerName || 'น้องสบาย เรียนดี' }} ({{ b.studentId || 'STD-6601' }})</h4>
+                                    <p class="text-xs text-indigo-900 font-semibold"><i class="fa-solid fa-book text-[10px] mr-1"></i>{{ b.title }}</p>
+                                    <p class="text-[10px] text-slate-400">ยืม: {{ b.borrowDate }} | กำหนดคืน: <span class="text-rose-600 font-bold">{{ b.dueDate }}</span></p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-lg border border-blue-100">
+                                กำลังยืม
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </main>
+
+        </div>
+
+
+        <!-- DIGITAL MEMBER CARD MODAL -->
+        <div v-if="showMemberCardModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl relative space-y-4">
+                <button @click="showMemberCardModal = false" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+
+                <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-5 rounded-2xl shadow-lg text-left relative overflow-hidden">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <span class="text-[10px] text-emerald-400 uppercase font-mono tracking-wider">SMART LIBRARY PASS</span>
+                            <h3 class="font-bold text-sm">บัตรสมาชิกห้องสมุดดิจิทัล</h3>
+                        </div>
+                        <i class="fa-solid fa-wifi text-emerald-400 text-sm"></i>
+                    </div>
+
+                    <div class="space-y-1 mb-4">
+                        <p class="text-xs text-slate-400">ชื่อ-นามสกุลผู้ถือบัตร</p>
+                        <h4 class="font-bold text-base text-white">น้องสบาย เรียนดี</h4>
+                        <p class="text-xs text-emerald-400 font-mono">ID: STD-6601</p>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-barcode text-5xl text-slate-900 mb-1"></i>
+                        <span class="text-[10px] font-mono text-slate-600 tracking-widest">*STD66012026*</span>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-slate-500">ใช้สแกนผ่านประตูทางเข้าและตู้ยืม-คืนหนังสืออัตโนมัติ</p>
+            </div>
+        </div>
+
+        <!-- ADMIN PIN ACCESS MODAL -->
+        <div v-if="showPinModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl space-y-4">
+                <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base text-slate-900">เข้าสู่ระบบบรรณารักษ์</h3>
+                    <p class="text-xs text-slate-500 mt-1">กรุณากรอกรหัสผ่านเพื่อเข้าใช้งาน</p>
+                    <p class="text-[10px] text-indigo-600 font-bold mt-1">(รหัสทดสอบระบบ: 1234)</p>
+                </div>
+
+                <div>
+                    <input v-model="pinInput" type="password" maxlength="4" placeholder="••••" 
+                           @keyup.enter="verifyPin"
+                           class="w-full text-center text-2xl font-bold tracking-widest py-2.5 bg-slate-100 rounded-xl border border-slate-200 outline-none focus:border-indigo-600">
+                    <p v-if="pinError" class="text-rose-500 text-xs mt-1.5 font-medium">{{ pinError }}</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="showPinModal = false; pinInput = ''; pinError = ''" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                        ยกเลิก
+                    </button>
+                    <button @click="verifyPin" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md">
+                        ยืนยัน
                     </button>
                 </div>
             </div>
-
         </div>
 
-        <!-- BOTTOM NAVIGATION BAR -->
-        <div class="bg-white border-t border-slate-100 grid grid-cols-4 px-2 py-1.5 text-center text-[10px] text-slate-500 shrink-0">
-            <button @click="activeTab = 'home'; currentSubPage = 'main'" 
-                    :class="activeTab === 'home' ? 'text-slate-900 font-bold' : 'hover:text-slate-800'" class="flex flex-col items-center py-1 gap-0.5">
-                <i class="fa-solid fa-house text-sm"></i>
-                <span>หน้าหลัก</span>
-            </button>
-            <button @click="activeTab = 'search'; currentSubPage = 'main'" 
-                    :class="activeTab === 'search' ? 'text-slate-900 font-bold' : 'hover:text-slate-800'" class="flex flex-col items-center py-1 gap-0.5">
-                <i class="fa-solid fa-magnifying-glass text-sm"></i>
-                <span>ค้นหา</span>
-            </button>
-            <button @click="activeTab = 'mybooks'; currentSubPage = 'main'" 
-                    :class="activeTab === 'mybooks' ? 'text-slate-900 font-bold' : 'hover:text-slate-800'" class="flex flex-col items-center py-1 gap-0.5">
-                <i class="fa-solid fa-book text-sm"></i>
-                <span>หนังสือของฉัน</span>
-            </button>
-            <button @click="activeTab = 'return'; currentSubPage = 'main'" 
-                    :class="activeTab === 'return' ? 'text-slate-900 font-bold' : 'hover:text-slate-800'" class="flex flex-col items-center py-1 gap-0.5">
-                <i class="fa-solid fa-qrcode text-sm"></i>
-                <span>คืนหนังสือ</span>
-            </button>
+        <!-- ADD / EDIT BOOK MODAL -->
+        <div v-if="showBookFormModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-bold text-base text-slate-900">{{ isEditingBook ? 'แก้ไขข้อมูลหนังสือ' : 'เพิ่มหนังสือเล่มใหม่' }}</h3>
+                    <button @click="showBookFormModal = false" class="text-slate-400 hover:text-slate-600">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">ชื่อหนังสือ</label>
+                        <input v-model="bookForm.title" type="text" placeholder="ระบุชื่อหนังสือ" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-indigo-600">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">ผู้แต่ง</label>
+                        <input v-model="bookForm.author" type="text" placeholder="ระบุชื่อผู้แต่ง" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-indigo-600">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">หมวดหมู่</label>
+                            <select v-model="bookForm.category" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 outline-none text-xs">
+                                <option v-for="c in categories.filter(x => x !== 'ทั้งหมด')" :key="c" :value="c">{{ c }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-700 block mb-1">จำนวนเล่ม</label>
+                            <input v-model.number="bookForm.availableCopies" type="number" min="1" class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-indigo-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">URL รูปปกหนังสือ</label>
+                        <input v-model="bookForm.cover" type="text" placeholder="https://..." class="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-indigo-600">
+                    </div>
+                </div>
+
+                <button @click="saveBook" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition mt-2">
+                    บันทึกข้อมูลหนังสือ
+                </button>
+            </div>
         </div>
 
-        <!-- POPUP / MODAL DIALOG -->
-        <div v-if="modal.show" class="absolute inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div class="bg-white w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl space-y-3.5">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-xl">
-                    <i class="fa-solid fa-check"></i>
+        <!-- CUSTOM POPUP / CONFIRM MODAL DIALOG -->
+        <div v-if="modal.show" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl space-y-4">
+                <div :class="modal.isConfirm ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'" 
+                     class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-2xl">
+                    <i :class="modal.isConfirm ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-check'"></i>
                 </div>
                 <div>
                     <h3 class="font-bold text-base text-slate-900">{{ modal.title }}</h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ modal.message }}</p>
                 </div>
-                <button @click="closeModal" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition">
-                    {{ modal.buttonText || 'ตกลง' }}
-                </button>
+
+                <div class="flex items-center gap-2">
+                    <button v-if="modal.isConfirm" @click="closeModal(false)" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                        ยกเลิก
+                    </button>
+                    <button @click="closeModal(true)" 
+                            :class="modal.isConfirm ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-900 hover:bg-slate-800'"
+                            class="flex-1 py-2.5 text-white font-bold text-xs rounded-xl transition shadow-md">
+                        {{ modal.buttonText || 'ตกลง' }}
+                    </button>
+                </div>
             </div>
         </div>
 
     </div>
 
-    <!-- Vue App Application Logic -->
     <script>
         const { createApp, ref, computed, onMounted } = Vue;
 
         createApp({
             setup() {
-                const currentTime = ref('09:41');
                 const activeTab = ref('home');
                 const currentSubPage = ref('main');
                 const myBooksTab = ref('borrowed');
+                const catalogViewMode = ref('grid');
+                const isMobileMenuOpen = ref(false);
+                const showMemberCardModal = ref(false);
+
+                // Admin States
+                const adminTab = ref('books');
+                const showPinModal = ref(false);
+                const pinInput = ref('');
+                const pinError = ref('');
+                const adminPin = ref('1234');
+
+                // Book Form Modal States
+                const showBookFormModal = ref(false);
+                const isEditingBook = ref(false);
+                const bookToDelete = ref(null);
+                const bookForm = ref({
+                    id: null,
+                    title: '',
+                    author: '',
+                    category: 'ความรู้ / จิตวิทยา',
+                    status: 'ว่าง',
+                    availableCopies: 1,
+                    publisher: 'สำนักพิมพ์ทั่วไป',
+                    year: '2024',
+                    cover: ''
+                });
 
                 // Search state
                 const searchQuery = ref('');
@@ -557,6 +1091,7 @@
                 // Modal dialog state
                 const modal = ref({
                     show: false,
+                    isConfirm: false,
                     title: '',
                     message: '',
                     buttonText: 'ตกลง',
@@ -567,104 +1102,106 @@
                 const books = ref([
                     {
                         id: 1,
-                        title: 'Atomic Habits',
+                        title: 'Atomic Habits (เพราะหยดน้ำรวบรวมเป็นมหาสมุทร)',
                         author: 'James Clear',
                         category: 'ความรู้ / จิตวิทยา',
                         status: 'ว่าง',
                         availableCopies: 3,
+                        location: 'ชั้น 2 ล็อก B-04',
                         publisher: 'Penguin Books',
                         year: '2018',
-                        cover: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 2,
-                        title: 'Sapiens',
+                        title: 'Sapiens: ประวัติย่อมนุษยชาติ',
                         author: 'Yuval Noah Harari',
                         category: 'ประวัติศาสตร์',
                         status: 'ถูกยืม',
                         availableCopies: 0,
+                        location: 'ชั้น 3 ล็อก C-12',
                         publisher: 'Harper',
                         year: '2015',
-                        cover: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=400&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 3,
-                        title: 'The Alchemist',
+                        title: 'The Alchemist (ขุมทรัพย์สุดปลายฝัน)',
                         author: 'Paulo Coelho',
                         category: 'นิยาย',
                         status: 'จองแล้ว',
                         availableCopies: 0,
+                        location: 'ชั้น 1 ล็อก A-02',
                         publisher: 'HarperOne',
                         year: '1988',
-                        cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 4,
-                        title: 'Thinking, Fast and Slow',
+                        title: 'Thinking, Fast and Slow (คิดเร็วและช้า)',
                         author: 'Daniel Kahneman',
                         category: 'ความรู้ / จิตวิทยา',
                         status: 'ว่าง',
                         availableCopies: 2,
+                        location: 'ชั้น 2 ล็อก B-08',
                         publisher: 'Farrar, Straus and Giroux',
                         year: '2011',
-                        cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=400&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 5,
-                        title: 'Educated',
+                        title: 'Educated (แด่การเรียนรู้เพื่อเติบโต)',
                         author: 'Tara Westover',
                         category: 'ประวัติศาสตร์',
                         status: 'ว่าง',
                         availableCopies: 4,
+                        location: 'ชั้น 3 ล็อก C-01',
                         publisher: 'Random House',
                         year: '2018',
-                        cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 6,
-                        title: 'How to Win Friends',
+                        title: 'How to Win Friends (วิธีชนะมิตรและจูงใจคน)',
                         author: 'Dale Carnegie',
                         category: 'ความรู้ / จิตวิทยา',
                         status: 'ว่าง',
                         availableCopies: 5,
+                        location: 'ชั้น 2 ล็อก B-01',
                         publisher: 'Gallery Books',
                         year: '1936',
-                        cover: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=80'
                     }
                 ]);
 
-                // User Borrowed Books List
+                // Borrowed Books List
                 const borrowedBooks = ref([
                     {
                         id: 1,
                         title: 'Atomic Habits',
                         author: 'James Clear',
+                        borrowerName: 'น้องสบาย เรียนดี',
+                        studentId: 'STD-6601',
                         borrowDate: '10 พ.ค. 2567',
                         dueDate: '24 พ.ค. 2567',
-                        cover: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=300&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 4,
-                        title: 'Thinking, Fast and Slow',
-                        author: 'Daniel Kahneman',
-                        borrowDate: '1 พ.ค. 2567',
-                        dueDate: '15 พ.ค. 2567',
-                        cover: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&auto=format&fit=crop&q=80'
                     }
                 ]);
 
-                // User Reserved Books List
+                // Reserved Books List
                 const reservedBooks = ref([
                     {
                         id: 3,
                         title: 'The Alchemist',
                         author: 'Paulo Coelho',
+                        borrowerName: 'น้องสบาย เรียนดี',
+                        studentId: 'STD-6601',
                         pickupDate: '24 พ.ค. 2567',
-                        cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400&auto=format&fit=crop&q=80'
                     }
                 ]);
 
-                // Borrow History List
+                // History List
                 const historyBooks = ref([
                     {
                         id: 5,
@@ -672,55 +1209,139 @@
                         author: 'Tara Westover',
                         borrowDate: '1 เม.ย. 2567',
                         returnDate: '15 เม.ย. 2567',
-                        cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=300&auto=format&fit=crop&q=80'
+                        cover: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&auto=format&fit=crop&q=80'
                     }
                 ]);
 
-                // Notifications Data
+                // Notifications
                 const notifications = ref([
                     {
                         id: 1,
-                        title: 'ใกล้ถึงกำหนดคืน',
-                        message: 'หนังสือ Atomic Habits กำหนดคืน 24 พ.ค. 2567',
+                        title: 'เตือนกำหนดคืนหนังสือ',
+                        message: 'หนังสือ Atomic Habits มีกำหนดคืนวันที่ 24 พ.ค. 2567 กรุณาคืนตามเวลาที่กำหนด',
                         time: '08:30 น.',
                         type: 'เตือน',
                         read: false
                     },
                     {
                         id: 2,
-                        title: 'จองหนังสือสำเร็จ',
-                        message: 'คุณได้ทำการจองหนังสือ Atomic Habits เรียบร้อยแล้ว รับวันที่ 24 พ.ค. 2567',
+                        title: 'ทำรายการจองสำเร็จ',
+                        message: 'คุณได้ทำการจองหนังสือ The Alchemist เรียบร้อยแล้ว สามารถรับหนังสือได้วันที่ 24 พ.ค. 2567',
                         time: 'เมื่อวาน 14:20 น.',
                         type: 'จอง',
-                        read: true
-                    },
-                    {
-                        id: 3,
-                        title: 'หนังสือพร้อมรับ',
-                        message: 'หนังสือที่คุณจองพร้อมให้รับแล้ว กรุณารับภายใน 2 วัน',
-                        time: 'เมื่อวาน 10:15 น.',
-                        type: 'ยืม',
-                        read: true
-                    },
-                    {
-                        id: 4,
-                        title: 'ยืมหนังสือสำเร็จ',
-                        message: 'คุณได้ยืมหนังสือ Atomic Habits กำหนดคืน 24 พ.ค. 2567',
-                        time: '10 พ.ค. 09:40 น.',
-                        type: 'ยืม',
-                        read: true
-                    },
-                    {
-                        id: 5,
-                        title: 'คืนหนังสือสำเร็จ',
-                        message: 'ขอบคุณที่คืนหนังสือ',
-                        time: '8 พ.ค. 16:30 น.',
-                        type: 'คืน',
                         read: true
                     }
                 ]);
 
-                // Computed: Filtered Books List
+                // Admin PIN authentication
+                const openPinModal = () => {
+                    pinInput.value = '';
+                    pinError.value = '';
+                    showPinModal.value = true;
+                };
+
+                const verifyPin = () => {
+                    if (pinInput.value === adminPin.value) {
+                        showPinModal.value = false;
+                        currentSubPage.value = 'admin';
+                    } else {
+                        pinError.value = 'รหัสผ่านไม่ถูกต้อง (กรุณากรอก 1234)';
+                    }
+                };
+
+                // Book Form Actions
+                const openAddBookModal = () => {
+                    isEditingBook.value = false;
+                    bookForm.value = {
+                        id: Date.now(),
+                        title: '',
+                        author: '',
+                        category: 'ความรู้ / จิตวิทยา',
+                        status: 'ว่าง',
+                        availableCopies: 1,
+                        publisher: 'สำนักพิมพ์ทั่วไป',
+                        year: '2024',
+                        cover: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&auto=format&fit=crop&q=80'
+                    };
+                    showBookFormModal.value = true;
+                };
+
+                const openEditBookModal = (book) => {
+                    isEditingBook.value = true;
+                    bookForm.value = { ...book };
+                    showBookFormModal.value = true;
+                };
+
+                const saveBook = () => {
+                    if (!bookForm.value.title || !bookForm.value.author) {
+                        modal.value = {
+                            show: true,
+                            isConfirm: false,
+                            title: 'ข้อมูลไม่สมบูรณ์',
+                            message: 'กรุณากรอกชื่อหนังสือและชื่อผู้แต่งให้เรียบร้อย',
+                            buttonText: 'ตกลง',
+                            action: null
+                        };
+                        return;
+                    }
+
+                    if (isEditingBook.value) {
+                        const index = books.value.findIndex(b => b.id === bookForm.value.id);
+                        if (index !== -1) {
+                            books.value[index] = { ...bookForm.value };
+                        }
+                    } else {
+                        books.value.unshift({ ...bookForm.value });
+                    }
+                    showBookFormModal.value = false;
+                };
+
+                const confirmDeleteBook = (book) => {
+                    bookToDelete.value = book;
+                    modal.value = {
+                        show: true,
+                        isConfirm: true,
+                        title: 'ยืนยันการลบหนังสือ',
+                        message: `คุณแน่ใจหรือไม่ว่าต้องการลบหนังสือเรื่อง "${book.title}" ออกจากคลัง?`,
+                        buttonText: 'ลบข้อมูล',
+                        action: () => {
+                            books.value = books.value.filter(b => b.id !== bookToDelete.value.id);
+                            bookToDelete.value = null;
+                        }
+                    };
+                };
+
+                // Admin Approve Borrow Action
+                const approveBorrow = (resBook) => {
+                    reservedBooks.value = reservedBooks.value.filter(b => b.id !== resBook.id);
+                    
+                    borrowedBooks.value.unshift({
+                        id: resBook.id,
+                        title: resBook.title,
+                        author: resBook.author,
+                        borrowerName: resBook.borrowerName || 'น้องสบาย เรียนดี',
+                        studentId: resBook.studentId || 'STD-6601',
+                        borrowDate: '24 พ.ค. 2567',
+                        dueDate: '07 มิ.ย. 2567',
+                        cover: resBook.cover
+                    });
+
+                    const catBook = books.value.find(b => b.id === resBook.id);
+                    if (catBook) {
+                        catBook.status = 'ถูกยืม';
+                    }
+
+                    modal.value = {
+                        show: true,
+                        isConfirm: false,
+                        title: 'อนุมัติเรียบร้อย!',
+                        message: `อนุมัติการยืมหนังสือ "${resBook.title}" เรียบร้อยแล้ว`,
+                        buttonText: 'ตกลง',
+                        action: null
+                    };
+                };
+
+                // Computed Filters
                 const filteredBooks = computed(() => {
                     return books.value.filter(book => {
                         const matchesCategory = selectedCategory.value === 'ทั้งหมด' || book.category.includes(selectedCategory.value);
@@ -730,47 +1351,20 @@
                     });
                 });
 
-                // Computed: Recommended Books
-                const recommendedBooks = computed(() => {
-                    return books.value.slice(0, 4);
-                });
+                const recommendedBooks = computed(() => books.value.slice(0, 6));
+                const dueSoonBook = computed(() => borrowedBooks.value[0] || null);
+                const unreadNotificationsCount = computed(() => notifications.value.filter(n => !n.read).length);
 
-                // Computed: Due Soon Book Warning
-                const dueSoonBook = computed(() => {
-                    return borrowedBooks.value[0] || null;
-                });
-
-                // Computed: Unread Notifications Counter
-                const unreadNotificationsCount = computed(() => {
-                    return notifications.value.filter(n => !n.read).length;
-                });
-
-                // Computed: Filtered Notifications
                 const filteredNotifications = computed(() => {
                     if (selectedNotifFilter.value === 'ทั้งหมด') return notifications.value;
                     return notifications.value.filter(n => n.type === selectedNotifFilter.value);
                 });
 
-                // Navigation Header Title Helper
-                const getTabTitle = () => {
-                    if (currentSubPage.value === 'book-detail') return 'รายละเอียดหนังสือ';
-                    switch (activeTab.value) {
-                        case 'home': return 'SMART LIBRARY';
-                        case 'search': return 'ค้นหาหนังสือ';
-                        case 'mybooks': return 'หนังสือของฉัน';
-                        case 'notifications': return 'การแจ้งเตือน';
-                        case 'return': return 'คืนหนังสือ';
-                        default: return 'SMART LIBRARY';
-                    }
-                };
-
-                // Open Book Detail Screen
                 const openBookDetail = (book) => {
                     selectedBook.value = book;
                     currentSubPage.value = 'book-detail';
                 };
 
-                // Reserve Book Action
                 const reserveBook = (book) => {
                     if (book.status !== 'ว่าง') return;
                     
@@ -779,6 +1373,8 @@
                         id: book.id,
                         title: book.title,
                         author: book.author,
+                        borrowerName: 'น้องสบาย เรียนดี',
+                        studentId: 'STD-6601',
                         pickupDate: bookingDate.value,
                         cover: book.cover
                     });
@@ -786,7 +1382,7 @@
                     notifications.value.unshift({
                         id: Date.now(),
                         title: 'จองหนังสือสำเร็จ',
-                        message: `คุณได้ทำการจองหนังสือ ${book.title} เรียบร้อยแล้ว รับหนังสือได้วันที่ ${bookingDate.value}`,
+                        message: `คุณได้ทำการจองหนังสือ ${book.title} เรียบร้อยแล้ว สามารถรับได้วันที่ ${bookingDate.value}`,
                         time: 'เมื่อครู่นี้',
                         type: 'จอง',
                         read: false
@@ -794,9 +1390,10 @@
 
                     modal.value = {
                         show: true,
-                        title: 'จองสำเร็จ!',
-                        message: `คุณได้ทำการจองหนังสือเรียบร้อยแล้ว รับหนังสือได้วันที่ ${bookingDate.value}`,
-                        buttonText: 'ดูการจองของฉัน',
+                        isConfirm: false,
+                        title: 'จองหนังสือสำเร็จ!',
+                        message: `ทำการจองหนังสือเรียบร้อยแล้ว รับหนังสือได้วันที่ ${bookingDate.value}`,
+                        buttonText: 'ดูรายการจองของฉัน',
                         action: () => {
                             activeTab.value = 'mybooks';
                             myBooksTab.value = 'reserved';
@@ -805,7 +1402,6 @@
                     };
                 };
 
-                // Cancel Reservation
                 const cancelReservation = (book) => {
                     reservedBooks.value = reservedBooks.value.filter(b => b.id !== book.id);
                     const catalogBook = books.value.find(b => b.id === book.id);
@@ -814,26 +1410,26 @@
                     }
                     modal.value = {
                         show: true,
-                        title: 'ยกเลิกการจองแล้ว',
+                        isConfirm: false,
+                        title: 'ยกเลิกรายการจองเรียบร้อย',
                         message: `ทำการยกเลิกการจองหนังสือ ${book.title} เรียบร้อยแล้ว`,
                         buttonText: 'ตกลง',
                         action: null
                     };
                 };
 
-                // Renew Borrow Period
                 const renewBook = (book) => {
-                    book.dueDate = '31 พ.ค. 2567';
+                    book.dueDate = '07 มิ.ย. 2567';
                     modal.value = {
                         show: true,
+                        isConfirm: false,
                         title: 'ต่ออายุการยืมสำเร็จ',
-                        message: `ขยายเวลาคืนหนังสือ ${book.title} ถึงวันที่ 31 พ.ค. 2567 เรียบร้อยแล้ว`,
+                        message: `ขยายเวลาคืนหนังสือ "${book.title}" ถึงวันที่ 07 มิ.ย. 2567 เรียบร้อยแล้ว`,
                         buttonText: 'ตกลง',
                         action: null
                     };
                 };
 
-                // Open Return Screen for specific book
                 const openReturnPageForBook = (book) => {
                     selectedScanBookId.value = book.id;
                     returnBookTarget.value = book;
@@ -841,7 +1437,6 @@
                     currentSubPage.value = 'main';
                 };
 
-                // Simulate Scan Action
                 const simulateScan = () => {
                     if (!selectedScanBookId.value && borrowedBooks.value.length > 0) {
                         selectedScanBookId.value = borrowedBooks.value[0].id;
@@ -854,15 +1449,15 @@
                     } else {
                         modal.value = {
                             show: true,
+                            isConfirm: false,
                             title: 'ไม่พบรายการยืม',
-                            message: 'ไม่มีหนังสือที่ตรงกับ Barcode หรือไม่มีรายการยืมในขณะนี้',
+                            message: 'ไม่มีหนังสือที่ตรงกับบาร์โค้ดในระบบยืมปัจจุบัน',
                             buttonText: 'ตกลง',
                             action: null
                         };
                     }
                 };
 
-                // Confirm Return Action
                 const confirmReturn = () => {
                     if (!returnBookTarget.value) return;
 
@@ -883,19 +1478,11 @@
                         foundInCatalog.status = 'ว่าง';
                     }
 
-                    notifications.value.unshift({
-                        id: Date.now(),
-                        title: 'คืนหนังสือสำเร็จ',
-                        message: `ขอบคุณที่คืนหนังสือ ${target.title} วันที่ 20 พ.ค. 2567 เวลา 10:30 น.`,
-                        time: 'เมื่อครู่นี้',
-                        type: 'คืน',
-                        read: false
-                    });
-
                     modal.value = {
                         show: true,
-                        title: 'คืนหนังสือสำเร็จ!',
-                        message: `ขอบคุณที่คืนหนังสือ วันที่ 20 พ.ค. 2567 เวลา 10:30 น.`,
+                        isConfirm: false,
+                        title: 'ทำรายการคืนหนังสือสำเร็จ!',
+                        message: `ขอบคุณที่คืนหนังสือ "${target.title}" ตรงตามเวลา`,
                         buttonText: 'ตกลง',
                         action: () => {
                             returnBookTarget.value = null;
@@ -905,39 +1492,22 @@
                     };
                 };
 
-                // Close Modal Dialog
-                const closeModal = () => {
+                const closeModal = (confirmed) => {
+                    const callback = modal.value.action;
                     modal.value.show = false;
-                    if (modal.value.action) {
-                        modal.value.action();
+                    modal.value.action = null;
+
+                    if (confirmed && callback) {
+                        callback();
                     }
                 };
 
-                // CSS Dynamic Badge Classes
                 const getStatusBadgeClass = (status) => {
                     switch (status) {
-                        case 'ว่าง': return 'bg-emerald-100 text-emerald-700';
-                        case 'ถูกยืม': return 'bg-rose-100 text-rose-700';
-                        case 'จองแล้ว': return 'bg-amber-100 text-amber-700';
+                        case 'ว่าง': return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                        case 'ถูกยืม': return 'bg-rose-100 text-rose-800 border border-rose-200';
+                        case 'จองแล้ว': return 'bg-amber-100 text-amber-800 border border-amber-200';
                         default: return 'bg-slate-100 text-slate-700';
-                    }
-                };
-
-                const getStatusDotClass = (status) => {
-                    switch (status) {
-                        case 'ว่าง': return 'bg-emerald-500';
-                        case 'ถูกยืม': return 'bg-rose-500';
-                        case 'จองแล้ว': return 'bg-amber-500';
-                        default: return 'bg-slate-400';
-                    }
-                };
-
-                const getStatusTextClass = (status) => {
-                    switch (status) {
-                        case 'ว่าง': return 'text-emerald-600';
-                        case 'ถูกยืม': return 'text-rose-600';
-                        case 'จองแล้ว': return 'text-amber-600';
-                        default: return 'text-slate-600';
                     }
                 };
 
@@ -968,10 +1538,19 @@
                 });
 
                 return {
-                    currentTime,
                     activeTab,
                     currentSubPage,
                     myBooksTab,
+                    catalogViewMode,
+                    isMobileMenuOpen,
+                    showMemberCardModal,
+                    adminTab,
+                    showPinModal,
+                    pinInput,
+                    pinError,
+                    showBookFormModal,
+                    isEditingBook,
+                    bookForm,
                     searchQuery,
                     selectedCategory,
                     categories,
@@ -992,7 +1571,13 @@
                     selectedScanBookId,
                     bookingDate,
                     modal,
-                    getTabTitle,
+                    openPinModal,
+                    verifyPin,
+                    openAddBookModal,
+                    openEditBookModal,
+                    saveBook,
+                    confirmDeleteBook,
+                    approveBorrow,
                     openBookDetail,
                     reserveBook,
                     cancelReservation,
@@ -1002,8 +1587,6 @@
                     confirmReturn,
                     closeModal,
                     getStatusBadgeClass,
-                    getStatusDotClass,
-                    getStatusTextClass,
                     getNotifIconBg,
                     getNotifIcon
                 };
