@@ -1,0 +1,199 @@
+name: Build and publish FFmpegKitNext
+
+on:
+  schedule:
+    # Poll upstream daily; releases from another repository do not trigger this workflow.
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: Rebuild and replace the selected upstream version
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build-ffmpegkit.sh'
+      - '.github/workflows/build-ffmpegkit.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ffmpegkit-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Build iOS arm64 frameworks
+    runs-on: macos-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v7
+
+      - name: Read the latest FFmpegKitNext release
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_json="$(curl --fail --silent --show-error --location \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            https://api.github.com/repos/arthenica/ffmpeg-kit-next/releases/latest)"
+          tag="$(jq -r '.tag_name // empty' <<< "$release_json")"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9._-]+)?$ ]]; then
+            echo "Unexpected FFmpegKitNext release tag: $tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Upstream FFmpegKitNext release: $tag"
+
+      - name: Check published releases
+        id: published
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version_release="ffmpegkit-$UPSTREAM_TAG"
+          latest_release='ffmpegkit-latest'
+          version_archive="ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz"
+          latest_archive='ffmpegkit-ios-arm64-latest.tar.gz'
+
+          version_complete=false
+          if gh release view "$version_release" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq ".assets | map(.name) | index(\"$version_archive\") != null and index(\"$version_archive.sha256\") != null" \
+            2>/dev/null | grep -qx true; then
+            version_complete=true
+          fi
+
+          latest_current=false
+          latest_info="$(gh release view "$latest_release" --repo "$GITHUB_REPOSITORY" \
+            --json body,assets 2>/dev/null || true)"
+          if [[ -n "$latest_info" ]]; then
+            latest_body="$(jq -r '.body // ""' <<< "$latest_info")"
+            if jq -e --arg archive "$latest_archive" \
+              '[.assets[].name] as $names | ($names | index($archive) != null) and ($names | index($archive + ".sha256") != null) and ($names | index("ffmpegkit-version.txt") != null)' \
+              <<< "$latest_info" >/dev/null && [[ "$latest_body" == *"Upstream tag: $UPSTREAM_TAG"* ]]; then
+              latest_current=true
+            fi
+          fi
+
+          [[ "$version_complete" == true ]] && echo 'version_complete=true' >> "$GITHUB_OUTPUT" || echo 'version_complete=false' >> "$GITHUB_OUTPUT"
+          [[ "$latest_current" == true ]] && echo 'latest_current=true' >> "$GITHUB_OUTPUT" || echo 'latest_current=false' >> "$GITHUB_OUTPUT"
+          if [[ "$FORCE_REBUILD" == true || "$version_complete" != true ]]; then
+            echo 'needs_build=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'needs_build=false' >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "$FORCE_REBUILD" == true || "$latest_current" != true ]]; then
+            echo 'needs_latest=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'needs_latest=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install build dependencies
+        if: steps.published.outputs.needs_build == 'true'
+        run: |
+          brew install gnu-sed autoconf automake libtool pkg-config
+          echo "HOMEBREW_PREFIX=$(brew --prefix)" >> "$GITHUB_ENV"
+
+      - name: Build FFmpegKitNext for iOS arm64
+        if: steps.published.outputs.needs_build == 'true'
+        env:
+          YOUMOD_FFMPEG_TAG: ${{ steps.upstream.outputs.tag }}
+        run: tools/build-ffmpegkit.sh --force
+
+      - name: Package and verify frameworks
+        if: steps.published.outputs.needs_build == 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for framework in ffmpegkit libavcodec libavdevice libavfilter libavformat libavutil libswresample libswscale; do
+            binary="modules/ffmpegkit/$framework.framework/$framework"
+            test -f "$binary"
+            lipo -verify_arch arm64 "$binary"
+          done
+          archive="ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz"
+          COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/$archive" -C modules ffmpegkit
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$archive" > "$archive.sha256")
+
+      - name: Create or update the versioned release
+        if: steps.published.outputs.needs_build == 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_tag="ffmpegkit-$UPSTREAM_TAG"
+          archive="ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz"
+          printf -v notes 'FFmpegKitNext upstream tag: %s\n\nBuilt for iOS arm64 by GitHub Actions.' "$UPSTREAM_TAG"
+          if gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/$archive.sha256" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$release_tag" --repo "$GITHUB_REPOSITORY" \
+              --title "FFmpegKitNext $UPSTREAM_TAG" --notes "$notes" --prerelease
+          else
+            gh release create "$release_tag" "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/$archive.sha256" \
+              --repo "$GITHUB_REPOSITORY" --title "FFmpegKitNext $UPSTREAM_TAG" \
+              --notes "$notes" --prerelease --latest=false
+          fi
+
+      - name: Prepare rolling release assets
+        if: steps.published.outputs.needs_latest == 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          NEEDS_BUILD: ${{ steps.published.outputs.needs_build }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_archive='ffmpegkit-ios-arm64-latest.tar.gz'
+          if [[ "$NEEDS_BUILD" == true ]]; then
+            version_archive="ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz"
+            cp "$RUNNER_TEMP/$version_archive" "$RUNNER_TEMP/$latest_archive"
+            sed "s/$version_archive/$latest_archive/" "$RUNNER_TEMP/$version_archive.sha256" \
+              > "$RUNNER_TEMP/$latest_archive.sha256"
+          else
+            mkdir -p "$RUNNER_TEMP/existing-version"
+            gh release download "ffmpegkit-$UPSTREAM_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz" \
+              --pattern "ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz.sha256" \
+              --dir "$RUNNER_TEMP/existing-version"
+            version_archive="ffmpegkit-ios-arm64-$UPSTREAM_TAG.tar.gz"
+            (cd "$RUNNER_TEMP/existing-version" && shasum -a 256 -c "$version_archive.sha256")
+            cp "$RUNNER_TEMP/existing-version/$version_archive" "$RUNNER_TEMP/$latest_archive"
+            sed "s/$version_archive/$latest_archive/" \
+              "$RUNNER_TEMP/existing-version/$version_archive.sha256" > "$RUNNER_TEMP/$latest_archive.sha256"
+          fi
+          printf '%s\n' "$UPSTREAM_TAG" > "$RUNNER_TEMP/ffmpegkit-version.txt"
+
+      - name: Create or update the rolling release
+        if: steps.published.outputs.needs_latest == 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_tag='ffmpegkit-latest'
+          archive='ffmpegkit-ios-arm64-latest.tar.gz'
+          printf -v notes 'Rolling FFmpegKitNext iOS arm64 build.\n\nUpstream tag: %s' "$UPSTREAM_TAG"
+          assets=("$RUNNER_TEMP/$archive" "$RUNNER_TEMP/$archive.sha256" "$RUNNER_TEMP/ffmpegkit-version.txt")
+          if gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$release_tag" --repo "$GITHUB_REPOSITORY" \
+              --title "FFmpegKitNext $UPSTREAM_TAG (latest)" --notes "$notes" --prerelease
+          else
+            gh release create "$release_tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+              --title "FFmpegKitNext $UPSTREAM_TAG (latest)" --notes "$notes" \
+              --prerelease --latest=false
+          fi
