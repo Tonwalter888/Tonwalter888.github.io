@@ -18,8 +18,9 @@ on:
       - '.github/workflows/build-ffmpegkit.yml'
 
 permissions:
+  actions: write
   contents: write
-
+  
 concurrency:
   group: ffmpegkit-release
   cancel-in-progress: false
